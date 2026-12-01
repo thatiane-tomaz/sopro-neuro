@@ -18,7 +18,7 @@ export type TourStep = {
 
 const JOURNEY_TEXTS: Record<string, { title: string; text: string }> = {
   reducao: { title: "Enfraquecendo o vício", text: "Para reduzir os cigarros aos poucos: cada card é um gatilho, com hipnose, missão e mural." },
-  ultimo_cigarro: { title: "7 dias para o último cigarro", text: "Uma jornada intensiva, com vídeo e hipnose por dia, para você parar de fumar em uma semana." },
+  ultimo_cigarro: { title: "7 dias para o último cigarro", text: "Uma jornada intensiva, com vídeo e hipnose por dia, para te ajudar a se preparar para o seu último cigarro em 7 dias." },
   abstinencia: { title: "Superando a abstinência", text: "Para quem já parou: hipnoses que fortalecem sua decisão e ajudam a vencer a vontade." },
 };
 

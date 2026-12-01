@@ -22,7 +22,7 @@ export const JOURNEYS: { id: JourneyId; title: string; subtitle: string }[] = [
   {
     id: "ultimo_cigarro",
     title: "7 Dias para o Último Cigarro",
-    subtitle: "Uma jornada intensiva para enfraquecer o vício e conseguir parar de fumar em 7 dias.",
+    subtitle: "Uma jornada intensiva que te ajuda, dia a dia, a se preparar para parar de fumar em 7 dias.",
   },
 ];
 
