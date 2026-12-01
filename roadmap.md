@@ -14,4 +14,4 @@
 - [x] Garantir contagem por dias de calendário após informar o ritual, sem somar zeros anteriores; atualização aguardada nos dois convites, 25 testes aprovados e compilação sem erros. Salvar e reler na conta real permanece não verificável porque o Supabase externo não disponibiliza sessão de teste.
 - [x] Ajustar textos e quebra de linha do tour, liberar exploração em Jornadas e ativar exibição única por conta/aparelho com nova versão para usuários atuais; 5 testes aprovados e fluxo isolado conferido em 394px/1280px, incluindo rolagem e atualização sem repetição. Conta real permanece indisponível neste Supabase externo.
 
-- [ ] Restaurar o tour para aparecer só 1 vez por usuário (linha comentada em GuidedTour.tsx) antes de publicar
+- [x] Restaurar o tour para aparecer só 1 vez por usuário (linha comentada em GuidedTour.tsx) antes de publicar

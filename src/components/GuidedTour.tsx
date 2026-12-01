@@ -54,9 +54,7 @@ export default function GuidedTour() {
   useEffect(() => {
     if (!user || step !== null || pathname !== "/dashboard") return;
     const key = tourStorageKey(user.id);
-    // TEMP (teste): tour aparece a cada atualização. Restaurar a linha abaixo para voltar a 1x.
-    // if (!shouldShowTour(user.id, localStorage.getItem(key))) return;
-    void shouldShowTour;
+    if (!shouldShowTour(user.id, localStorage.getItem(key))) return;
     const t = setTimeout(() => {
       localStorage.setItem(key, "seen");
       setStep(-1);
