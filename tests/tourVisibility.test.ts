@@ -19,9 +19,8 @@ describe("tour visibility", () => {
   test("signed-out visitors do not receive the tour", () => {
     expect(shouldShowTour(undefined, null)).toBe(false);
   });
-  test("the journeys presentation allows browsing until Continue", () => {
-    const step = TOUR_STEPS.find((item) => item.route === "/jornada" && item.advance === "next");
-    expect(step?.allowExplore).toBe(true);
-    expect(step?.advance).toBe("next");
+  test("the journeys presentation highlights each of the 3 journeys in screen order", () => {
+    const steps = TOUR_STEPS.filter((item) => item.route === "/jornada" && item.advance === "next");
+    expect(steps.map((s) => s.targets[0])).toEqual(["journey:0", "journey:1", "journey:2"]);
   });
 });

@@ -451,7 +451,7 @@ export default function Jornada() {
             if (list.length === 0) return null;
             const concluidos = list.filter(({ it }) => itemCompleted(it)).length;
             return (
-              <section key={j.id} data-tour={`journey-${j.id}`} className="mt-6">
+              <section key={j.id} data-tour={`journey-${j.id}`} data-tour-journey={j.id} className="mt-6">
                 <div>
                   <h2 className="flex items-center justify-between gap-2 text-lg font-bold leading-tight text-[hsl(var(--electric-blue))]">
                     <span className="text-balance">{j.title}</span>

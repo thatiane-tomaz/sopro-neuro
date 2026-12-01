@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Sparkles, X } from "lucide-react";
@@ -10,9 +10,16 @@ import { shouldShowTour, tourStorageKey } from "@/lib/tourVisibility";
 type Rect = { top: number; left: number; width: number; height: number };
 const PAD = 6;
 
+/** "journey:N" = N-th journey section on screen (order varies per user). */
+function resolve(sel: string): Element | null {
+  const m = /^journey:(\d+)$/.exec(sel);
+  if (m) return document.querySelectorAll("[data-tour-journey]")[Number(m[1])] ?? null;
+  return document.querySelector(sel);
+}
+
 function measure(selectors: string[]): Rect | null {
   const rects = selectors
-    .map((s) => document.querySelector(s)?.getBoundingClientRect())
+    .map((s) => resolve(s)?.getBoundingClientRect())
     .filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0);
   if (!rects.length) return null;
   const top = Math.min(...rects.map((r) => r.top));
@@ -30,11 +37,18 @@ export default function GuidedTour() {
   // -1 = chamada inicial; null = tour inativo
   const [step, setStep] = useState<number | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
+  const [journeyId, setJourneyId] = useState<string | null>(null);
+  const [bubbleH, setBubbleH] = useState(200);
+  const bubbleRef = useRef<HTMLDivElement>(null);
 
   const finish = useCallback(() => {
     if (user) localStorage.setItem(tourStorageKey(user.id), "done");
     setStep(null);
-  }, [user]);
+    setRect(null);
+    // Ends back at the top of Home so nobody is left inside Progress.
+    navigate("/dashboard");
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+  }, [user, navigate]);
 
   // Versioned per account, so existing users receive this release once too.
   useEffect(() => {
@@ -52,7 +66,7 @@ export default function GuidedTour() {
 
   const goTo = useCallback((i: number) => {
     if (i >= TOUR_STEPS.length) return finish();
-    setRect(null);
+    // Keep the previous spotlight so it glides to the next target instead of flashing.
     setStep(i);
   }, [finish]);
 
@@ -61,29 +75,41 @@ export default function GuidedTour() {
     if (!current || pathname !== current.route) return;
     const t = setTimeout(() => {
       if (!current.targets.length) return window.scrollTo({ top: 0, behavior: "smooth" });
-      const el = document.querySelector(current.targets[0]);
+      const el = resolve(current.targets[0]);
       if (!el) return;
       const pos = getComputedStyle(el.closest("nav") ?? el).position;
       if (pos === "fixed") return;
       const top = el.getBoundingClientRect().top + window.scrollY - 96;
       window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-    }, 250);
+    }, 60);
     return () => clearTimeout(t);
   }, [current, pathname]);
 
   // Acompanha a posição do alvo e avança passos de toque/rolagem.
   useLayoutEffect(() => {
     if (!current || step === null) return;
-    const id = setInterval(() => {
+    let raf = 0;
+    const tick = () => {
       if (current.advance === "route" && current.nextRoute && pathname === current.nextRoute) {
         goTo(step + 1);
         return;
       }
-      if (pathname !== current.route) return setRect(null);
-      const r = measure(current.targets);
-      setRect(r);
-    }, 120);
-    return () => clearInterval(id);
+      if (pathname === current.route) {
+        const r = measure(current.targets);
+        setRect((prev) =>
+          prev && r && Math.abs(prev.top - r.top) < 0.5 && Math.abs(prev.left - r.left) < 0.5 && Math.abs(prev.height - r.height) < 0.5 && Math.abs(prev.width - r.width) < 0.5
+            ? prev
+            : r,
+        );
+        if (current.textByJourney && current.targets[0]) {
+          setJourneyId(resolve(current.targets[0])?.getAttribute("data-tour-journey") ?? null);
+        }
+        if (bubbleRef.current) setBubbleH(bubbleRef.current.offsetHeight);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [current, step, pathname, goTo]);
 
   if (step === null) return null;
@@ -93,26 +119,30 @@ export default function GuidedTour() {
   const blocking = !current || (current.advance === "next" && !current.allowExplore);
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
   const vw = typeof window !== "undefined" ? window.innerWidth : 390;
-  let bubbleStyle: React.CSSProperties = { top: "50%", transform: "translateY(-50%)" };
-  if (current?.allowExplore) bubbleStyle = { bottom: 96 };
+  // Always positioned by "top" so moves between steps animate smoothly.
+  let bubbleTop = (vh - bubbleH) / 2;
+  if (current?.allowExplore) bubbleTop = vh - 96 - bubbleH;
+  let bubbleBelow = false;
   if (current && rect) {
     const below = rect.top + rect.height + 16;
-    bubbleStyle = below + 210 < vh ? { top: below } : { bottom: Math.max(16, vh - rect.top + 16) };
+    bubbleBelow = below + bubbleH + 16 < vh;
+    bubbleTop = bubbleBelow ? below : Math.max(16, rect.top - 16 - bubbleH);
   }
+  const bubbleStyle: React.CSSProperties = { top: bubbleTop };
   // A ponteira aponta para o alvo: nasce na borda do balão mais próxima dele.
   const bubbleW = Math.min(384, vw - 32);
-  const bubbleBelow = !!(current && rect && bubbleStyle.top !== undefined);
   const tailLeft = rect
     ? Math.min(Math.max(rect.left + rect.width / 2 - (vw - bubbleW) / 2, 28), bubbleW - 28)
     : 0;
-  const title = current ? current.title : TOUR_INTRO.title;
-  const text = current ? current.text : TOUR_INTRO.text;
+  const jt = current?.textByJourney && journeyId ? current.textByJourney[journeyId] : null;
+  const title = jt?.title ?? (current ? current.title : TOUR_INTRO.title);
+  const text = jt?.text ?? (current ? current.text : TOUR_INTRO.text);
 
   return createPortal(
     <div className="fixed inset-0 z-[100]" style={{ pointerEvents: blocking ? "auto" : "none" }} aria-live="polite">
       {rect && current ? (
         <div
-          className="pointer-events-none absolute rounded-3xl transition-all duration-300 ease-out"
+          className="pointer-events-none absolute rounded-3xl transition-[top,left,width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ ...rect, boxShadow: "0 0 0 9999px hsl(266 60% 12% / 0.6), 0 0 34px 8px hsl(268 100% 74% / 0.55)" }}
         />
       ) : !current?.allowExplore ? (
@@ -120,10 +150,10 @@ export default function GuidedTour() {
       ) : null}
 
       <div
-        key={step}
+        ref={bubbleRef}
         role="dialog"
         aria-label="Tour do app"
-        className="pointer-events-auto absolute inset-x-4 mx-auto max-w-sm rounded-[28px] bg-tour p-5 text-tour-foreground shadow-tour animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-300"
+        className="pointer-events-auto absolute inset-x-4 mx-auto max-w-sm rounded-[28px] bg-tour p-5 text-tour-foreground shadow-tour transition-[top] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] animate-in fade-in-0 zoom-in-95 duration-300"
         style={bubbleStyle}
       >
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]">
@@ -133,7 +163,7 @@ export default function GuidedTour() {
         {current && rect && (
           <span
             aria-hidden
-            className="pointer-events-none absolute h-4 w-4 rounded-[4px] bg-tour"
+            className="pointer-events-none absolute h-4 w-4 rounded-[4px] bg-tour transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               left: tailLeft,
               transform: "translateX(-50%) rotate(45deg)",
@@ -141,13 +171,13 @@ export default function GuidedTour() {
             }}
           />
         )}
-        <div className="relative">
+        <div key={step} className="relative animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
           <div className="flex items-center gap-2">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[hsl(var(--lilac)/0.22)] text-tour-cta">
               <Sparkles className="h-4 w-4" />
             </span>
             <p className="flex-1 text-sm font-semibold uppercase tracking-wide text-[hsl(var(--tour-foreground)/0.8)]">
-              {current ? current.title : "Tour do Sopro"}
+              {current ? title : "Tour do Sopro"}
             </p>
             <button onClick={finish} aria-label="Pular tour" className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[hsl(var(--tour-foreground)/0.8)]">
               <X className="h-4 w-4" />
@@ -174,7 +204,7 @@ export default function GuidedTour() {
             )}
             {current?.advance === "next" && (
               <Button className="rounded-full bg-tour-cta px-6 font-bold text-tour-cta-foreground shadow-tour-cta hover:bg-tour-cta/90" onClick={() => (current.finishLabel ? finish() : goTo(step + 1))}>
-                {current.finishLabel ?? "Continuar"}
+                {current.finishLabel ?? current.nextLabel ?? "Continuar"}
               </Button>
             )}
             {current?.advance === "route" && (
