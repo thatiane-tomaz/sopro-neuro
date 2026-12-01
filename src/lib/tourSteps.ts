@@ -38,5 +38,5 @@ export const TOUR_STEPS: TourStep[] = [
   { title: "Abrir Progresso", text: "Agora toque em Progresso para acompanhar suas conquistas.", route: "/jornada", targets: ['[data-tour="nav-progresso"]'], advance: "route", nextRoute: "/progresso" },
   { title: "Acompanhar a evolução", text: "Registre diariamente quanto fumou e acompanhe sua evolução. Você também verá uma contagem de dias sem fumar.", route: "/progresso", targets: ['[data-tour="sem-fumar"]', '[data-tour="conquistas"]'], advance: "next" },
   { title: "Ver o potencial", text: "Veja quanto você pode economizar em um mês ou um ano sem fumar.", route: "/progresso", targets: ['[data-tour="potencial"]'], advance: "next" },
-  { title: "Ritual do último cigarro", text: "Quando sentir que chegou a hora de parar de vez, é por aqui que você marca a data do seu último cigarro e começa a contar os dias como ex-fumante. Não precisa tocar agora.", route: "/progresso", targets: ['[data-tour="ritual-btn"]'], advance: "next", finishLabel: "Concluir tour" },
+  { title: "Ritual do último cigarro", text: "Quando sentir que chegou a hora de parar de vez, é por aqui que você marca a data do seu último cigarro e começa a contar os dias como ex-fumante.", route: "/progresso", targets: ['[data-tour="ritual"]'], advance: "next", finishLabel: "Concluir tour" },
 ];

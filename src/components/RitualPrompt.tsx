@@ -12,6 +12,7 @@ export default function RitualPrompt({ onChooseDate, compact = false, isReducao 
     <section className={compact
       ? "mt-4 text-left"
       : "mt-6 rounded-3xl bg-card/80 p-4 shadow-primary backdrop-blur-md"}>
+      <div data-tour={compact ? "ritual" : undefined}>
       <div className="flex items-center gap-2 text-primary">
         <Sparkles className="h-4 w-4 shrink-0" />
         <span className="text-sm font-semibold">Ritual do último cigarro</span>
@@ -24,9 +25,9 @@ export default function RitualPrompt({ onChooseDate, compact = false, isReducao 
           ? "Quando fizer o ritual, informe a data do seu último cigarro para marcar sua decisão de parar."
           : "Informe a data do seu último cigarro para acompanhar seus dias sem fumar."}
       </p>
+      </div>
       <Button
         onClick={onChooseDate}
-        data-tour={compact ? "ritual-btn" : undefined}
         variant={compact ? "ghost" : "default"}
         className={compact
           ? "mt-3 h-auto min-h-11 w-full justify-center whitespace-normal rounded-full bg-primary/10 px-3 py-3 text-center text-sm font-semibold text-primary hover:bg-primary/15 hover:text-primary"
